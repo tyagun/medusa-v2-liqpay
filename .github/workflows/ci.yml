@@ -33,7 +33,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      # Runtime dependencies only: dev-tree advisories go through Dependabot instead of failing CI.
+      # Runtime dependencies only: dev-tree advisories do not reach users, so they do not fail CI.
       - run: npm audit --omit=dev --audit-level=moderate
       - run: npm run typecheck
       - run: npm run lint
