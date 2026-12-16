@@ -63,6 +63,14 @@ const REFUND_UNKNOWN =
   "LiqPay did not answer the refund request, so it is unknown whether the refund went " +
   "through. Automatic retries are blocked; reconcile the safety ledger against the LiqPay merchant cabinet."
 
+/** A Medusa cart id. Anything else in `data.cart_id` is dropped, never signed or stored. */
+const CART_ID = /^cart_[0-9A-Z]{26}$/
+
+function cartIdOf(data: Record<string, unknown> | undefined): string | undefined {
+  const value = data?.cart_id
+  return typeof value === "string" && CART_ID.test(value) ? value : undefined
+}
+
 function isAbsoluteUrl(value: string): boolean {
   try {
     const url = new URL(value)
@@ -137,11 +145,16 @@ class LiqPayProviderService extends AbstractPaymentProvider<LiqPayProviderOption
     return data as LiqPaySessionData
   }
 
-  /** Checkout form fields for one payment attempt. order_id is the Medusa session id. */
+  /**
+   * Checkout form fields for one payment attempt. order_id is the Medusa session id. The
+   * cart id goes along as LiqPay's `info`, so a payment on an attempt Medusa has since
+   * deleted still names its cart.
+   */
   private buildCheckout(
     sessionId: string,
     amount: number,
-    currencyCode: string
+    currencyCode: string,
+    cartId: string | undefined
   ): LiqPaySessionData {
     const { data, signature } = this.client_.envelope({
       action: "pay",
@@ -152,6 +165,7 @@ class LiqPayProviderService extends AbstractPaymentProvider<LiqPayProviderOption
       result_url: this.options_.result_url,
       server_url: this.options_.server_url,
       language: this.options_.language,
+      ...(cartId ? { info: cartId } : {}),
       ...(this.sandbox ? { sandbox: 1 as const } : {}),
     })
     return {
@@ -163,6 +177,7 @@ class LiqPayProviderService extends AbstractPaymentProvider<LiqPayProviderOption
       checkout_signature: signature,
       status: "created",
       is_sandbox: this.sandbox,
+      cart_id: cartId,
       // Medusa stores `{ ...client data, ...this }`, and the Store API accepts client
       // `data`; naming every payment field here keeps a shopper from planting them.
       liqpay_payment_id: undefined,
@@ -215,7 +230,8 @@ class LiqPayProviderService extends AbstractPaymentProvider<LiqPayProviderOption
     const data = this.buildCheckout(
       session.session_id,
       this.toAmount(input.amount, input.currency_code),
-      input.currency_code
+      input.currency_code,
+      cartIdOf(input.data)
     )
     await this.safety_.remember(data)
     return { id: data.session_id, data, status: PaymentSessionStatus.PENDING }
@@ -233,7 +249,8 @@ class LiqPayProviderService extends AbstractPaymentProvider<LiqPayProviderOption
     const data = this.buildCheckout(
       session.session_id,
       this.toAmount(input.amount, input.currency_code),
-      input.currency_code
+      input.currency_code,
+      cartIdOf(input.data)
     )
     return { data: { ...data, ...session }, status: toSessionStatus(session.status, this.sandbox) }
   }

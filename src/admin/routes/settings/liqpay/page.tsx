@@ -49,6 +49,7 @@ const LiqPayReviewPage = () => {
             <Table.Header>
               <Table.Row>
                 <Table.HeaderCell>{t("fields.orderId")}</Table.HeaderCell>
+                <Table.HeaderCell>{t("review.cart")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("review.signed")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("fields.status")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("review.replaced")}</Table.HeaderCell>
@@ -126,6 +127,7 @@ const AttemptRow = ({ attempt, locale }: { attempt: ReviewAttempt; locale: strin
     <>
       <Table.Row>
         <Table.Cell className="font-mono">{attempt.session_id}</Table.Cell>
+        <Table.Cell className="font-mono">{attempt.cart_id ?? "—"}</Table.Cell>
         <Table.Cell>
           {attempt.amount !== null && attempt.currency_code
             ? formatMoney(attempt.amount, attempt.currency_code, locale)
@@ -155,7 +157,7 @@ const AttemptRow = ({ attempt, locale }: { attempt: ReviewAttempt; locale: strin
       {open && (
         <Table.Row>
           {/* Table.Cell has no colSpan; a plain cell spans the row. */}
-          <td colSpan={5} className="px-6">
+          <td colSpan={6} className="px-6">
             <div className="flex flex-col gap-y-2 py-2">
               <Text size="small" className="text-ui-fg-subtle">{t("review.notePrompt")}</Text>
               <Textarea

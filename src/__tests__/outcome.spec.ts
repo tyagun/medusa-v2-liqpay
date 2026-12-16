@@ -28,6 +28,16 @@ describe("toCheckoutOutcome", () => {
     expect(toCheckoutOutcome({ result: "error", err_code: "err_payment" }, true, session)).toBe("pending")
   })
 
+  // Real sandbox answers: both carry result "error" and a failed status.
+  it("tells a declined payment from a refused status lookup", () => {
+    expect(toCheckoutOutcome({ result: "error", status: "failure", err_code: "err_blocked",
+      payment_id: 2971348476, ...paid }, true, session)).toBe("failed")
+    expect(toCheckoutOutcome({ result: "error", status: "error",
+      err_code: "invalid_signature" }, true, session)).toBe("pending")
+    expect(toCheckoutOutcome({ result: "error", status: "success", payment_id: 1, ...paid },
+      true, session)).toBe("pending")
+  })
+
   it("treats processing and verify steps as pending", () => {
     expect(toCheckoutOutcome({ status: "processing" }, true, session)).toBe("pending")
     expect(toCheckoutOutcome({ status: "3ds_verify" }, true, session)).toBe("pending")

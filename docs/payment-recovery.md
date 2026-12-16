@@ -43,7 +43,7 @@ Medusa deletes a payment session when the cart total changes or a new attempt re
 - An attempt that LiqPay had already reported paid when it was retired is flagged at once.
 - If the ledger is unreachable when a session is deleted, the session is still deleted and an error naming it is logged; check that attempt by hand.
 
-Flagged attempts appear in **Settings → LiqPay** with the signed amount and LiqPay's last status. For each:
+Flagged attempts appear in **Settings → LiqPay** with the cart ID (when the storefront sent `cart_id`), the signed amount and LiqPay's last status. The shopper controls `cart_id`, so check the amount and the customer before acting on it. For each:
 
 1. Find the payment in the LiqPay cabinet by its order ID (the session ID shown) and compare the amount with the signed amount.
 2. Either refund it in the cabinet, or complete the intended order through an explicitly reviewed recovery. The original Medusa payment session is soft-deleted but keeps its payment collection and cart link; keep soft-deleted sessions until their attempts are reconciled. Do not attach the payment to the newer cart automatically: prices, items and stock may have changed.

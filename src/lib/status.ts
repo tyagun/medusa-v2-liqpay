@@ -1,4 +1,5 @@
 import { PaymentActions, PaymentSessionStatus } from "@medusajs/framework/utils"
+import type { LiqPayPayload } from "./types"
 
 const FAILED = new Set(["failure", "error"])
 
@@ -13,6 +14,16 @@ function isVerifyStep(status: string): boolean {
  */
 function isPaid(status: string, sandbox: boolean): boolean {
   return status === "success" || (sandbox && status === "sandbox")
+}
+
+/**
+ * True when an error answer is about a payment that failed. LiqPay sends `result: "error"`
+ * for a declined payment and also for a lookup it refused (bad signature, unknown
+ * merchant), both with a failed status. Only the decline names a `payment_id`.
+ */
+export function isDeclinedPayment(payload: LiqPayPayload): boolean {
+  return payload.result === "error" && payload.payment_id !== undefined &&
+    FAILED.has(payload.status ?? "")
 }
 
 /** Session status for authorizePayment / getPaymentStatus. Action "pay" settles at once. */

@@ -1,11 +1,12 @@
-import { paidAmountMismatch } from "./status"
+import { isDeclinedPayment, paidAmountMismatch } from "./status"
 import type { LiqPayPayload, LiqPaySessionData } from "./types"
 
 /**
  * What the storefront's return route needs after a LiqPay attempt that did not complete
  * the cart:
  * - `paid`: LiqPay settled it; completing the cart again will succeed (or the callback has).
- * - `pending`: LiqPay is still processing or waits on the customer (3-D Secure, OTP).
+ * - `pending`: LiqPay is still processing or waits on the customer (3-D Secure, OTP), or
+ *   it refused the status lookup, so the payment's state is unknown.
  * - `failed`: a terminal payment failure or reversal.
  * - `needs_review`: a paid mismatch or unsupported hold; do not ask the customer to pay again.
  * - `not_paid`: LiqPay has no payment for this session (the customer left before paying).
@@ -26,7 +27,9 @@ export function toCheckoutOutcome(
   if (!status) {
     return "pending"
   }
-  if (payload.result === "error") return "pending"
+  if (payload.result === "error") {
+    return isDeclinedPayment(payload) ? "failed" : "pending"
+  }
   if (status === "success" || (sandbox && status === "sandbox")) {
     return paidAmountMismatch(session, payload) ? "needs_review" : "paid"
   }

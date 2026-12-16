@@ -90,6 +90,8 @@ export type LiqPayRequestParams = {
   server_url?: string
   language?: LiqPayLanguage
   sandbox?: 1
+  /** Free text LiqPay keeps with the payment; the checkout sends the cart id. */
+  info?: string
   /**
    * Server-side card payment. Only for test scripts paying with LiqPay's public test
    * card against a sandbox merchant; the checkout flow never sends card data.
@@ -146,6 +148,11 @@ export type LiqPaySessionData = {
   checkout_signature: string
   status: LiqPayStatus | "created" | string
   is_sandbox: boolean
+  /**
+   * The cart this attempt pays for, from the `cart_id` the storefront sends as session
+   * data. A reference for people: the shopper controls it, so never act on it unchecked.
+   */
+  cart_id?: string
   liqpay_payment_id?: number
   liqpay_order_id?: string
   transaction_id?: number
@@ -159,6 +166,8 @@ export type LiqPaySessionData = {
 /** A replaced or flagged attempt as `GET /admin/liqpay/reviews` lists it. */
 export type AttemptForReview = {
   session_id: string
+  /** The cart the storefront named, or null when it sent none. */
+  cart_id: string | null
   amount: number | null
   currency_code: string | null
   last_status: { status?: string; amount?: number; currency?: string; payment_id?: number } | null

@@ -178,6 +178,17 @@ integration("PostgreSQL payment safety", () => {
       amount: 100, currency_code: "uah", last_status: { status: "success" } }])
   })
 
+  it("names the cart of a flagged attempt when the storefront sent it", async () => {
+    await store.retire({ ...session, cart_id: "cart_01M7RBZKW337R0QKJ50NYC9YRA" })
+    await store.retire({ ...session, session_id: "payses_no_cart" })
+    for (const id of [session.session_id, "payses_no_cart"]) {
+      await store.observe(id, { status: "success", amount: 100, currency: "UAH" })
+    }
+    const { attempts } = await store.listForReview()
+    expect(Object.fromEntries(attempts.map((a) => [a.session_id, a.cart_id]))).toEqual({
+      [session.session_id]: "cart_01M7RBZKW337R0QKJ50NYC9YRA", payses_no_cart: null })
+  })
+
   it("lists flagged attempts and unknown refunds, and records a review", async () => {
     await store.retire(session)
     await store.observe(session.session_id, { status: "success", amount: 100, currency: "UAH" })

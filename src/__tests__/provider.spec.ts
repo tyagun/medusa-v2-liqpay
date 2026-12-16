@@ -486,3 +486,22 @@ describe("toLiveStatus", () => {
     expect(live).toMatchObject({ found: true, status: "error", err_description: "Помилка" })
   })
 })
+
+describe("cart id", () => {
+  const CART = "cart_01M7RBZKW337R0QKJ50NYC9YRA"
+  const start = (cart_id?: string) => makeService().initiatePayment({
+    amount: 100, currency_code: "uah", data: { session_id: "payses_1", cart_id } })
+
+  it("is signed as LiqPay info and kept in the session data", async () => {
+    const data = (await start(CART)).data as Record<string, string>
+    expect(data.cart_id).toBe(CART)
+    expect(decodeData(data.checkout_data)).toMatchObject({ info: CART })
+  })
+
+  it.each([undefined, "<script>", "cart_1"])("drops %j", async (value) => {
+    const { data } = await start(value)
+    // Medusa stores the provider's data over the client's.
+    expect(JSON.parse(JSON.stringify({ cart_id: value, ...data }))).not.toHaveProperty("cart_id")
+    expect(decodeData((data as Record<string, string>).checkout_data)).not.toHaveProperty("info")
+  })
+})

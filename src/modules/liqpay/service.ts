@@ -2,6 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { LiqPayClient, isSandboxKey } from "../../lib/client"
 import { invalidOption, validateInteger, validateKeys } from "../../lib/options"
 import { RequestLimit } from "../../lib/request-limit"
+import { isDeclinedPayment } from "../../lib/status"
 import { LiqPaySafetyStore, ledgerDatabase } from "../../lib/safety-store"
 import type {
   AttemptForReview,
@@ -150,7 +151,7 @@ export default class LiqPayModuleService {
       } catch {
         return
       }
-      if (payload.result === "error") {
+      if (payload.result === "error" && !isDeclinedPayment(payload)) {
         if (payload.err_code !== "payment_not_found") return
         payload = { status: undefined }
       }

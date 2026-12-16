@@ -66,3 +66,22 @@ describe("isLiqPayProviderId", () => {
     expect(isLiqPayProviderId(undefined)).toBe(false)
   })
 })
+
+describe("recheckRetiredAttempts", () => {
+  it("records a decline, and leaves a refused lookup for the next run", async () => {
+    const service = new LiqPayModuleService({}, OPTIONS)
+    const ledger = { dueForRecheck: jest.fn().mockResolvedValue(["payses_declined", "payses_refused"]),
+      recordCheck: jest.fn().mockResolvedValue(false) }
+    ;(service as unknown as { ledger_: unknown }).ledger_ = ledger
+    jest.spyOn(global, "fetch").mockImplementation(async (_url, init) => {
+      const { order_id } = decodeData(new URLSearchParams(String(init?.body)).get("data")!)
+      return { ok: true, status: 200, json: async () => order_id === "payses_declined"
+        ? { result: "error", status: "failure", err_code: "err_blocked", payment_id: 7, order_id }
+        : { result: "error", status: "error", err_code: "invalid_signature" } } as Response
+    })
+    await expect(service.recheckRetiredAttempts()).resolves.toEqual({ checked: 1, flagged: [] })
+    expect(ledger.recordCheck).toHaveBeenCalledTimes(1)
+    expect(ledger.recordCheck).toHaveBeenCalledWith("payses_declined",
+      expect.objectContaining({ status: "failure" }))
+  })
+})

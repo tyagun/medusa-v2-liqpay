@@ -161,13 +161,15 @@ sequenceDiagram
 ```ts
 const { payment_collection } = await sdk.store.payment.initiatePaymentSession(
   cart,
-  { provider_id: "pp_liqpay_liqpay" }
+  { provider_id: "pp_liqpay_liqpay", data: { cart_id: cart.id } }
 )
 const session = payment_collection.payment_sessions!.find(
   (s) => s.provider_id === "pp_liqpay_liqpay"
 )!
 const { checkout_url, checkout_data, checkout_signature } = session.data
 ```
+
+`cart_id` is optional but recommended: it goes to LiqPay as `info` and names the cart when a payment is flagged for review.
 
 **2. Send the customer to LiqPay.** Post a form with the two fields to the URL:
 
@@ -196,7 +198,7 @@ const { outcome } = await sdk.client.fetch<{ outcome: string; completed: boolean
 | `outcome` | Meaning | Suggested UI |
 |---|---|---|
 | `paid` | LiqPay settled it; completing again will succeed (or the callback already did). | Pending page that retries the return route |
-| `pending` | Still processing, or waiting for the customer (3-D Secure). | Pending page that retries |
+| `pending` | Still processing, waiting for the customer (3-D Secure), or LiqPay refused the status lookup. | Pending page that retries |
 | `failed` | Confirmed payment failure or reversal. | Back to the payment step with an error |
 | `needs_review` | Paid amount/currency mismatch or unsupported hold. | Show support guidance; do not invite another payment |
 | `not_paid` | LiqPay has no payment for this attempt; the customer left before paying. | Back to the payment step |
@@ -216,7 +218,7 @@ Admin-authenticated. Returns `{ liqpay_status }` with LiqPay's live state of a M
 
 ### `GET /admin/liqpay/reviews`
 
-Admin-authenticated. Returns `{ attempts, refunds }`: replaced checkout attempts flagged for review (signed amount, LiqPay's last status, when it was replaced) and refunds whose outcome is unknown. Powers **Settings → LiqPay**.
+Admin-authenticated. Returns `{ attempts, refunds }`: replaced checkout attempts flagged for review (cart ID, signed amount, LiqPay's last status, when it was replaced) and refunds whose outcome is unknown. Powers **Settings → LiqPay**.
 
 ### `POST /admin/liqpay/attempts/:session_id/review`
 
@@ -252,6 +254,7 @@ The provider stores flat, named fields, which you can read in the Store and Admi
 | `amount`, `currency_code` | What was signed |
 | `status` | `created`, then LiqPay's last known status |
 | `is_sandbox` | Whether the session was created in sandbox mode |
+| `cart_id` | The cart, when the storefront sent it. The shopper controls this value, so treat it as a reference |
 | `transaction_id`, `liqpay_payment_id`, `liqpay_order_id` | Set once paid |
 | `paytype`, `sender_card_mask2` | Payment method and masked card |
 | `err_code`, `err_description` | LiqPay error, or `amount_mismatch` |

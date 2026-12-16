@@ -61,7 +61,7 @@ export async function startLiqPayPayment(): Promise<{ form: LiqPayForm } | { err
 
   const { payment_collection } = await sdk.store.payment.initiatePaymentSession(
     cart,
-    { provider_id: LIQPAY_PROVIDER_ID },
+    { provider_id: LIQPAY_PROVIDER_ID, data: { cart_id: cart.id } },
     {},
     headers
   )

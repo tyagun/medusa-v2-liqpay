@@ -104,7 +104,7 @@ export class LiqPaySafetyStore {
   private async insertAttempt(db: Client, session: LiqPaySessionData): Promise<void> {
     // No checkout signatures, credentials or card metadata in the recovery ledger.
     const snapshot = { session_id: session.session_id, amount: session.amount,
-      currency_code: session.currency_code }
+      currency_code: session.currency_code, cart_id: session.cart_id }
     await db.query(`INSERT INTO liqpay_attempt (merchant, session_id, snapshot)
       VALUES ($1,$2,$3) ON CONFLICT (merchant,session_id) DO NOTHING`,
     [this.merchant, session.session_id, snapshot])
@@ -179,9 +179,11 @@ export class LiqPaySafetyStore {
       [this.merchant, limit])
       return {
         attempts: attempts.rows.map((row) => {
-          const snapshot = (row.snapshot ?? {}) as { amount?: number; currency_code?: string }
+          const snapshot = (row.snapshot ?? {}) as
+            { amount?: number; currency_code?: string; cart_id?: string }
           return {
             session_id: String(row.session_id),
+            cart_id: snapshot.cart_id ?? null,
             amount: typeof snapshot.amount === "number" ? snapshot.amount : null,
             currency_code: snapshot.currency_code ?? null,
             last_status: (row.last_status ?? null) as AttemptForReview["last_status"],
